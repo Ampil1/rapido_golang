@@ -1,0 +1,19 @@
+# Build output and tools
+tmp/
+*.exe
+.git
+.gitignore
+
+# Env and local config (use compose env instead)
+.env
+.env.*
+
+# Docs and scripts (not needed in image)
+*.md
+scripts/
+dev/
+
+# Air and IDE
+.air.toml
+.vscode
+.idea

@@ -1,0 +1,422 @@
+openapi: 3.0.3
+info:
+  title: Rapido App API
+  description: Ride booking API - Customers book rides, Riders activate and manage rides.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local
+
+tags:
+  - name: Customers
+    description: Customer registration and auth
+  - name: Riders
+    description: Rider registration, auth and ride activation
+  - name: Rides
+    description: Available rides
+  - name: Bookings
+    description: Ride bookings
+
+paths:
+  /customers/register:
+    post:
+      tags: [Customers]
+      summary: Register customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: Registered customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          description: Invalid input
+
+  /customers/login:
+    post:
+      tags: [Customers]
+      summary: Customer login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Customer object (use id for dashboard)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '401':
+          description: Invalid credentials
+
+  /customers/{id}:
+    get:
+      tags: [Customers]
+      summary: Get customer by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '404':
+          description: Customer not found
+
+  /riders/register:
+    post:
+      tags: [Riders]
+      summary: Register rider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderRegisterRequest'
+      responses:
+        '200':
+          description: Registered rider
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '400':
+          description: Invalid input
+
+  /riders/login:
+    post:
+      tags: [Riders]
+      summary: Rider login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Rider object
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '401':
+          description: Invalid credentials
+
+  /riders/{id}:
+    get:
+      tags: [Riders]
+      summary: Get rider by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rider
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rider'
+        '404':
+          description: Rider not found
+
+  /riders/{id}/activate:
+    post:
+      tags: [Riders]
+      summary: Activate ride (rider goes online)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivateRideRequest'
+      responses:
+        '200':
+          description: Created ride (available)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ride'
+        '400':
+          description: Invalid request
+
+  /riders/{id}/deactivate:
+    post:
+      tags: [Riders]
+      summary: Deactivate ride
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ride deactivated
+
+  /rides:
+    get:
+      tags: [Rides]
+      summary: List available rides
+      responses:
+        '200':
+          description: List of available rides (with rider info)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RideWithRider'
+
+  /rides/{id}:
+    get:
+      tags: [Rides]
+      summary: Get ride by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Ride
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ride'
+        '404':
+          description: Ride not found
+
+  /bookings:
+    post:
+      tags: [Bookings]
+      summary: Create booking (place A to place B)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+      responses:
+        '201':
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: Invalid input
+        '404':
+          description: No available rides
+
+  /bookings/customer/{customerId}:
+    get:
+      tags: [Bookings]
+      summary: Get bookings for customer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+  /bookings/rider/{riderId}:
+    get:
+      tags: [Bookings]
+      summary: Get bookings for rider
+      parameters:
+        - name: riderId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: List of bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+  /bookings/{id}:
+    get:
+      tags: [Bookings]
+      summary: Get booking by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Booking
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '404':
+          description: Booking not found
+
+  /bookings/{id}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Booking cancelled
+        '404':
+          description: Booking not found
+
+components:
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+
+    RiderRegisterRequest:
+      type: object
+      required: [name, email, phone, password, vehicle_type, vehicle_number, license_number]
+      properties:
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: string }
+        password: { type: string }
+        vehicle_type: { type: string, enum: [Bike, Auto, Car] }
+        vehicle_number: { type: string }
+        license_number: { type: string }
+
+    ActivateRideRequest:
+      type: object
+      properties:
+        latitude: { type: number, format: double }
+        longitude: { type: number, format: double }
+
+    BookingRequest:
+      type: object
+      required: [customer_id, pickup_location, dropoff_location]
+      properties:
+        customer_id: { type: string, format: uuid }
+        pickup_location: { type: string }
+        dropoff_location: { type: string }
+        pickup_latitude: { type: number }
+        pickup_longitude: { type: number }
+        dropoff_latitude: { type: number }
+        dropoff_longitude: { type: number }
+
+    Customer:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        created_at: { type: string, format: date-time }
+
+    Rider:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        vehicle_type: { type: string }
+        vehicle_number: { type: string }
+        license_number: { type: string }
+        is_active: { type: boolean }
+        created_at: { type: string, format: date-time }
+
+    Ride:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        rider_id: { type: string, format: uuid }
+        status: { type: string, enum: [available, booked, completed, cancelled] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    RideWithRider:
+      allOf:
+        - $ref: '#/components/schemas/Ride'
+        - type: object
+          properties:
+            rider_name: { type: string }
+            vehicle_type: { type: string }
+            vehicle_number: { type: string }
+
+    Booking:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        customer_id: { type: string, format: uuid }
+        ride_id: { type: string, format: uuid }
+        pickup_location: { type: string }
+        dropoff_location: { type: string }
+        status: { type: string }
+        fare: { type: number }
+        distance: { type: number }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
